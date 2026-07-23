@@ -1,0 +1,192 @@
+{
+  "app_name": "ArtisanAura",
+  "personality": "3 Editorial Mobile LIGHT",
+  "personality_one_liner": "An elegant, magazine-like storytelling experience that frames handcrafted jewelry as wearable art.",
+  "color": {
+    "surface": "#FDFBF7",
+    "onSurface": "#2C2826",
+    "surfaceSecondary": "#F4EFE6",
+    "onSurfaceSecondary": "#4A4542",
+    "surfaceTertiary": "#EBE3D5",
+    "onSurfaceTertiary": "#3D3835",
+    "surfaceInverse": "#2C2826",
+    "onSurfaceInverse": "#FDFBF7",
+    "brand": "#B85C38",
+    "brandPrimary": "#B85C38",
+    "onBrandPrimary": "#FDFBF7",
+    "brandSecondary": "#CFA76C",
+    "onBrandSecondary": "#2C2826",
+    "brandTertiary": "#E2AFA0",
+    "onBrandTertiary": "#5C2814",
+    "success": "#6B705C",
+    "onSuccess": "#FDFBF7",
+    "warning": "#D4A373",
+    "onWarning": "#2C2826",
+    "error": "#A74438",
+    "onError": "#FDFBF7",
+    "info": "#8B8079",
+    "onInfo": "#FDFBF7",
+    "border": "#EBE3D5",
+    "borderStrong": "#B85C38",
+    "divider": "#EBE3D5"
+  },
+  "typography": {
+    "displayFontFamily": "PlayfairDisplay_500Medium",
+    "textFontFamily": "DMSans_400Regular",
+    "scale": {
+      "sm": 12,
+      "base": 14,
+      "lg": 16,
+      "xl": 20,
+      "2xl": 24
+    }
+  },
+  "spacing": {
+    "rule": "Generous magazine-like vertical rhythm; use xl/2xl to let photography and serif typography breathe.",
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 24,
+    "2xl": 32,
+    "3xl": 48
+  },
+  "radius_tokens": {
+    "sm": 0,
+    "md": 4,
+    "lg": 8,
+    "pill": 999
+  },
+  "shadow_tier": "0",
+  "navigation": "bottom_tabs",
+  "icon_set": "Feather",
+  "glassmorphism": {
+    "enabled": "true",
+    "do's": [
+      "Use glassmorphism for the bottom tab bar and sticky 'Add to Cart' CTAs.",
+      "Pair blur with a translucent tinted base (≥70% opacity of surface) to ensure text readability."
+    ],
+    "dont's": [
+      "Do not blur individual product cards or body content.",
+      "Avoid heavy drop shadows; rely on glass and subtle borders for elevation."
+    ]
+  },
+  "platform_libraries": {
+    "glass": {
+      "ios": "expo-glass-effect",
+      "android": "expo-blur",
+      "low_end_android_fallback": "solid surfaceSecondary"
+    },
+    "image": "expo-image",
+    "blur": "expo-blur",
+    "bottom_sheet": "@gorhom/bottom-sheet",
+    "animation": "react-native-reanimated",
+    "gesture": "react-native-gesture-handler"
+  },
+  "screens": [
+    {
+      "name": "Home",
+      "purpose": "A curated editorial storefront introducing the artisan brand, featured categories, and best sellers.",
+      "states": {
+        "loading": "Centered minimal spinner with subtle brand primary color.",
+        "empty": "Not applicable for Home.",
+        "error": "Elegant text message 'Unable to load collections' with a 'Retry' text button."
+      },
+      "layout": "Hero banner with edge-to-edge artisan imagery + gradient scrim + overlaid serif text. Followed by a horizontal scrolling list of category chips (Necklaces, Rings, etc.), then a 2-column grid of trending jewelry items. Use large imagery and minimal text."
+    },
+    {
+      "name": "Product Detail Page",
+      "purpose": "Showcase the handcrafted jewelry piece with rich imagery, material details, and a seamless path to purchase.",
+      "states": {
+        "loading": "Skeleton loaders for image carousel and title.",
+        "empty": "Product unavailable illustration with back button.",
+        "error": "Failed to load product details, subtle retry prompt."
+      },
+      "layout": "Edge-to-edge image carousel at the top. Below: elegant serif product title, price, and artisan provenance text. Expandable accordions for 'Materials', 'Care', and 'Reviews'. Sticky 'Add to Cart' button fixed at the bottom above the safe area inside a glass container."
+    },
+    {
+      "name": "Catalog & Search",
+      "purpose": "Allow users to explore all jewelry categories, search for specific items, and filter by material or type.",
+      "states": {
+        "loading": "Grid of skeleton cards.",
+        "empty": "Illustration of an open empty jewelry box, text 'No pieces found matching your search', clear filters CTA.",
+        "error": "Text 'Search currently unavailable' with a retry option."
+      },
+      "layout": "Sticky glass header with a minimalist search input and filter icon. Below, a 2-column grid with `space-between` and `md` gap. Product cards have edge-to-edge images (radius 0), with title and price directly underneath. No borders or shadows."
+    },
+    {
+      "name": "Cart & Checkout",
+      "purpose": "Review selected pieces and securely complete the purchase via Stripe or COD.",
+      "states": {
+        "loading": "Spinner during payment processing.",
+        "empty": "Empty jewelry box illustration with 'Your cart is a blank canvas' and 'Explore Collections' CTA.",
+        "error": "Checkout failed alert inline with the payment section."
+      },
+      "layout": "Single-column list of items. Each row features a square thumbnail, title, variant, and quantity stepper. Below the list: cost breakdown (Subtotal, Shipping, Total) using clean typography. Sticky 'Proceed to Checkout' button at the bottom."
+    },
+    {
+      "name": "Wishlist",
+      "purpose": "A personal gallery of saved jewelry pieces.",
+      "states": {
+        "loading": "Grid skeleton.",
+        "empty": "Elegant minimal text 'Your wishlist is empty' with an illustration.",
+        "error": "Failed to load wishlist."
+      },
+      "layout": "2-column grid of saved items, similar to the Catalog, but each card includes a prominent 'Move to Cart' secondary button."
+    },
+    {
+      "name": "User Profile & Orders",
+      "purpose": "Manage account details, view order history, and access support.",
+      "states": {
+        "loading": "Spinner for fetching order history.",
+        "empty": "No past orders text.",
+        "error": "Unable to load profile data."
+      },
+      "layout": "Header with user's initials (if no avatar) in a subtle `brandTertiary` circle. List of settings and past orders. Editorial spacing between rows. Tap into an order to see a clean, single-column receipt view."
+    }
+  ],
+  "images": {
+    "hero_banner": {
+      "url": "https://images.pexels.com/photos/10474291/pexels-photo-10474291.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "alt": "Detailed view showcasing the art of jewelry making with pliers and delicate hands."
+    },
+    "category_necklace": {
+      "url": "https://images.unsplash.com/photo-1644292954997-b3f09acc4c1e?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzF8MHwxfHNlYXJjaHwyfHxoYW5kbWFkZSUyMGFydGlzYW4lMjBuZWNrbGFjZSUyMGVhcnRoeXxlbnwwfHx8fDE3ODQ3ODM4NDl8MA&ixlib=rb-4.1.0&q=85",
+      "alt": "A beautiful handmade artisan earthy necklace"
+    },
+    "category_ring": {
+      "url": "https://images.pexels.com/photos/7167019/pexels-photo-7167019.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "alt": "Jeweler using a torch to craft a ring in a workshop"
+    },
+    "category_earrings": {
+      "url": "https://images.pexels.com/photos/9704263/pexels-photo-9704263.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "alt": "Close-up of exquisite handmade beaded earrings"
+    },
+    "category_bracelet": {
+      "url": "https://images.pexels.com/photos/37129473/pexels-photo-37129473.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "alt": "Colorful handmade beaded bracelets"
+    },
+    "empty_state_box": {
+      "url": "https://images.pexels.com/photos/36665725/pexels-photo-36665725.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "alt": "A delicate floral arrangement with a beautifully adorned jewelry box"
+    }
+  },
+  "haptics": {
+    "primary_button_press": "impactLight",
+    "add_to_cart": "impactMedium",
+    "tab_change": "selection",
+    "toggle_wishlist": "impactLight",
+    "checkout_success": "notificationSuccess",
+    "checkout_error": "notificationError"
+  },
+  "instructions_to_main_agent": [
+    "Strictly follow the 3 Editorial Mobile LIGHT personality. Use generous spacing (xl/2xl) and avoid dense, cluttered dashboard aesthetics.",
+    "Implement the 'Add to Cart' and 'Checkout' buttons as sticky elements pinned to the bottom of the screen (above the safe area), wrapped in a glass container over scrolling content.",
+    "For product cards, use edge-to-edge images with sharp corners (radius 0) or very minimal rounding (md: 4) to maintain the editorial magazine feel. DO NOT use heavy drop shadows.",
+    "When placing text over the hero image, you MUST use a vertical gradient scrim (transparent to ≥70% surfaceInverse) to guarantee WCAG contrast compliance.",
+    "For product listing grids, ensure a proper 2-column layout using flexWrap and space-between. Do not leave awkward empty space on the right side.",
+    "Ensure all Loading, Empty, and Error states take up full flex:1 vertical space and are centered elegantly.",
+    "Typography MUST cap at weight 500. Let the Playfair Display serif font carry the visual hierarchy via font-size, not heavy bolding.",
+    "Use the exact color hex codes provided in the JSON, focusing on terracotta and earthy tones. Avoid pure blacks and any shades of blue/purple."
+  ]
+}
