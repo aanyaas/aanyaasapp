@@ -30,6 +30,8 @@ api = APIRouter(prefix="/api")
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
+USE_MYSQL = os.environ.get("USE_MYSQL", "false").lower() == "true"
+
 # ---------- Models ----------
 class UserCreate(BaseModel):
     email: EmailStr
@@ -387,6 +389,15 @@ SEED_PRODUCTS = [
 
 @app.on_event("startup")
 async def seed():
+    if USE_MYSQL:
+        # MySQL portal DB is the source of truth — no seeding on our side.
+        try:
+            import mysql_backend as ms
+            await ms.init_pool()
+            logger.info("MySQL pool initialized")
+        except Exception as e:
+            logger.error(f"MySQL init failed (endpoints will 500 until reachable): {e}")
+        return
     count = await db.products.count_documents({})
     if count == 0:
         docs = []
@@ -416,12 +427,23 @@ async def seed():
 @app.on_event("shutdown")
 async def shutdown():
     client.close()
+    try:
+        import mysql_backend as ms
+        await ms.close_pool()
+    except Exception:
+        pass
 
 @api.get("/")
 async def root():
-    return {"message": "ArtisanAura API", "ok": True}
+    return {"message": "ArtisanAura API", "ok": True, "backend": "mysql" if USE_MYSQL else "mongo"}
 
-app.include_router(api)
+if USE_MYSQL:
+    from mysql_router import router as mysql_router
+    app.include_router(mysql_router)
+    logger.info("USE_MYSQL=true → mobile API is served from MySQL (portal DB)")
+else:
+    app.include_router(api)
+    logger.info("USE_MYSQL=false → mobile API is served from MongoDB (demo data)")
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
