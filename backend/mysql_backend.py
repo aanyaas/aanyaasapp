@@ -203,26 +203,53 @@ async def _attach_images(products: list[dict]) -> list[dict]:
     return products
 
 
+async def _resolve_category_ids(name: str) -> list[int]:
+    """Given a category name, return that category's id + all descendant ids."""
+    rows = await _fetch_all("SELECT id, parent_id, name FROM categories WHERE is_active = 1")
+    by_id = {r["id"]: r for r in rows}
+    match_ids = [r["id"] for r in rows if r["name"].strip().lower() == name.strip().lower()]
+    if not match_ids:
+        return []
+    # BFS include descendants
+    result = set(match_ids)
+    changed = True
+    while changed:
+        changed = False
+        for r in rows:
+            if r["parent_id"] in result and r["id"] not in result:
+                result.add(r["id"])
+                changed = True
+    return list(result)
+
+
 async def list_products(
     category: Optional[str] = None,
     q: Optional[str] = None,
     featured: Optional[bool] = None,  # not in schema — return newest as "featured"
     limit: int = 100,
 ) -> list[dict]:
-    where = ["is_active = 1"]
+    where = ["p.is_active = 1"]
     params: list[Any] = []
     if category and category != "All":
-        where.append("category = %s")
-        params.append(category)
+        ids = await _resolve_category_ids(category)
+        if not ids:
+            return []
+        placeholders = ",".join(["%s"] * len(ids))
+        # products.category stores id as a string
+        where.append(f"p.category IN ({placeholders})")
+        params.extend([str(i) for i in ids])
     if q:
-        where.append("(name LIKE %s OR description LIKE %s OR material LIKE %s)")
+        where.append("(p.name LIKE %s OR p.description LIKE %s OR p.material LIKE %s)")
         like = f"%{q}%"
         params.extend([like, like, like])
-    order_by = "views DESC, id DESC" if featured else "id DESC"
+    order_by = "p.views DESC, p.id DESC" if featured else "p.id DESC"
     sql = (
-        f"SELECT id, name, description, price, old_price, image, category, material, "
-        f"sku, stock_quantity, size, color, product_features, care_instructions "
-        f"FROM products WHERE {' AND '.join(where)} ORDER BY {order_by} LIMIT %s"
+        f"SELECT p.id, p.name, p.description, p.price, p.old_price, p.image, p.material, "
+        f"p.sku, p.stock_quantity, p.size, p.color, p.product_features, p.care_instructions, "
+        f"COALESCE(c.name, p.category) AS category "
+        f"FROM products p LEFT JOIN categories c "
+        f"  ON c.id = CASE WHEN p.category REGEXP '^[0-9]+$' THEN CAST(p.category AS UNSIGNED) ELSE 0 END "
+        f"WHERE {' AND '.join(where)} ORDER BY {order_by} LIMIT %s"
     )
     params.append(limit)
     prods = await _fetch_all(sql, tuple(params))
@@ -247,9 +274,12 @@ async def list_products(
 
 async def get_product(pid: int) -> Optional[dict]:
     prods = await _fetch_all(
-        "SELECT id, name, description, price, old_price, image, category, material, "
-        "sku, stock_quantity, size, color, product_features, care_instructions "
-        "FROM products WHERE id = %s AND is_active = 1",
+        "SELECT p.id, p.name, p.description, p.price, p.old_price, p.image, p.material, "
+        "p.sku, p.stock_quantity, p.size, p.color, p.product_features, p.care_instructions, "
+        "COALESCE(c.name, p.category) AS category "
+        "FROM products p LEFT JOIN categories c "
+        "  ON c.id = CASE WHEN p.category REGEXP '^[0-9]+$' THEN CAST(p.category AS UNSIGNED) ELSE 0 END "
+        "WHERE p.id = %s AND p.is_active = 1",
         (pid,),
     )
     if not prods:
@@ -267,16 +297,35 @@ async def get_product(pid: int) -> Optional[dict]:
 
 
 async def list_categories() -> list[str]:
-    # Prefer the categories table if populated, else distinct from products
-    cats = await _fetch_all(
-        "SELECT name FROM categories WHERE is_active = 1 AND parent_id IS NULL ORDER BY sort_order, name"
+    """Return top-level category names that have at least one active product
+    (directly or via a descendant sub-category)."""
+    rows = await _fetch_all("SELECT id, parent_id, name FROM categories WHERE is_active = 1")
+    by_id = {r["id"]: r for r in rows}
+
+    def top_ancestor(cid: int) -> Optional[int]:
+        seen = set()
+        while cid in by_id and by_id[cid].get("parent_id") is not None and cid not in seen:
+            seen.add(cid)
+            cid = by_id[cid]["parent_id"]
+        return cid if cid in by_id else None
+
+    used = await _fetch_all(
+        "SELECT DISTINCT category FROM products WHERE is_active = 1 AND category REGEXP '^[0-9]+$'"
     )
-    names = [c["name"] for c in cats]
+    top_ids = set()
+    for u in used:
+        try:
+            cid = int(u["category"])
+        except (TypeError, ValueError):
+            continue
+        top = top_ancestor(cid)
+        if top is not None:
+            top_ids.add(top)
+    names = [by_id[i]["name"] for i in top_ids]
+    names.sort()
     if not names:
-        rows = await _fetch_all(
-            "SELECT DISTINCT category FROM products WHERE is_active = 1 AND category IS NOT NULL AND category != ''"
-        )
-        names = [r["category"] for r in rows]
+        # fallback — first-level names regardless of product mapping
+        names = [r["name"] for r in rows if r["parent_id"] is None]
     return ["All"] + names
 
 
@@ -295,8 +344,11 @@ async def _ensure_wishlist(user_id: int) -> int:
 async def get_wishlist(user_id: int) -> list[dict]:
     wid = await _ensure_wishlist(user_id)
     prods = await _fetch_all(
-        "SELECT p.id, p.name, p.description, p.price, p.image, p.category, p.material, p.size "
+        "SELECT p.id, p.name, p.description, p.price, p.image, p.material, p.size, "
+        "COALESCE(c.name, p.category) AS category "
         "FROM wishlist_items wi JOIN products p ON p.id = wi.product_id "
+        "LEFT JOIN categories c "
+        "  ON c.id = CASE WHEN p.category REGEXP '^[0-9]+$' THEN CAST(p.category AS UNSIGNED) ELSE 0 END "
         "WHERE wi.wishlist_id = %s AND p.is_active = 1 ORDER BY wi.added_at DESC",
         (wid,),
     )
